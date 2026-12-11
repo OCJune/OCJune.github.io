@@ -31,3 +31,6 @@ dist-ssr
 # 빌드할 때 노션에서 만들어지는 파일
 public/data
 public/notion-images
+
+# oh-my-claudecode 실행 상태 파일
+.omc/
