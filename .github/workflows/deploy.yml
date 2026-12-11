@@ -1,0 +1,68 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  # 노션에서 새로 발행한 글을 3시간마다 반영해요. (UTC 기준)
+  schedule:
+    - cron: '17 */3 * * *'
+  # Actions 탭에서 "Run workflow"로 바로 배포할 수도 있어요.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Cache OG image fonts
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/og-fonts
+          key: og-fonts-noto-sans-kr-v1
+
+      - name: Check Notion converter
+        run: npm run check
+
+      - name: Build
+        run: npm run build
+        env:
+          # 저장소 Settings → Secrets and variables → Actions에 등록한 값이에요.
+          # 비어 있으면 예시 글로 빌드돼요.
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATA_SOURCE_ID: ${{ secrets.NOTION_DATA_SOURCE_ID }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

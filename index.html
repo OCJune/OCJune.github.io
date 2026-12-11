@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>mylog tech</title>
+    <meta name="description" content="개발하면서 배운 것들을 기록합니다." />
+    <!--meta:start-->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="mylog tech" />
+    <meta property="og:title" content="mylog tech" />
+    <meta property="og:description" content="개발하면서 배운 것들을 기록합니다." />
+    <meta property="og:image" content="https://ocjune.github.io/og/default.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!--meta:end-->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title="mylog tech" href="/rss.xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+KR:wght@400;500;700&display=swap"
+    />
+    <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1C1C1F" media="(prefers-color-scheme: dark)" />
+    <script>
+      // 첫 화면이 깜빡이지 않도록 렌더링 전에 테마를 정해요.
+      ;(function () {
+        try {
+          var saved = localStorage.getItem('theme')
+          var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
