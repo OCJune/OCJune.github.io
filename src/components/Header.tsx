@@ -9,11 +9,9 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
 
 export function Logo() {
   return (
-    <Link to="/" className="logo" aria-label="mylog tech 홈">
+    <Link to="/" className="logo" aria-label="Juniverse 홈">
       <LogoMark />
-      <span>
-        mylog <span className="logo__tech">tech</span>
-      </span>
+      <span>Juniverse</span>
     </Link>
   )
 }

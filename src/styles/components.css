@@ -30,11 +30,6 @@
   letter-spacing: -0.3px;
 }
 
-.logo__tech {
-  font-weight: 400;
-  color: var(--text-tertiary);
-}
-
 .header-actions {
   display: flex;
   align-items: center;

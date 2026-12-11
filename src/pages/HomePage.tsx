@@ -52,7 +52,7 @@ export function HomePage({ tag, page = 1 }: { tag?: string; page?: number }) {
 
   return (
     <div className="container">
-      <h1 className="visually-hidden">mylog tech</h1>
+      <h1 className="visually-hidden">Juniverse</h1>
       {showFeatured && <FeaturedCard post={latest} />}
 
       <section className="section" id="articles" aria-labelledby="articles-title">

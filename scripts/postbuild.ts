@@ -12,7 +12,7 @@ import { renderDefaultOg, renderPostOg } from './lib/og.ts'
 import { escapeHtml } from './lib/rich-text.ts'
 
 const DIST = path.resolve('dist')
-const SITE_NAME = 'mylog tech'
+const SITE_NAME = 'Juniverse'
 const url = (p: string) => `${env.siteUrl}${p}`
 
 const index = JSON.parse(await readFile(path.join(DIST, 'data/index.json'), 'utf8')) as PostIndex

@@ -71,9 +71,13 @@ export const GithubIcon = ({ size, ...p }: IconProps) => (
   </svg>
 )
 
-export const LogoMark = ({ size = 20 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-    <rect x="2" y="2" width="26" height="26" rx="8" fill="var(--brand-magenta)" />
-    <circle cx="24" cy="24" r="6" fill="var(--brand-lime)" />
+/** Juniverse 로고 마크: 행성(마젠타)과 궤도, 달(라임). Figma "Logo Mark" 컴포넌트와 같아요. */
+export const LogoMark = ({ size = 26 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <ellipse cx="12" cy="13" rx="11" ry="3.6" transform="rotate(-20 12 13)" stroke="var(--accent-navy)" strokeWidth="1.6" />
+    <circle cx="12" cy="13" r="6.5" fill="var(--brand-magenta)" />
+    {/* 궤도의 앞쪽 절반을 행성 위에 한 번 더 그려서 고리가 행성을 감싸 보이게 해요. */}
+    <path d="M1 13A11 3.6 0 0 0 23 13" transform="rotate(-20 12 13)" stroke="var(--accent-navy)" strokeWidth="1.6" strokeLinecap="round" />
+    <circle cx="19" cy="3.7" r="2.5" fill="var(--brand-lime)" />
   </svg>
 )

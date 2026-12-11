@@ -1,4 +1,4 @@
-# mylog tech
+# Juniverse
 
 노션에 쓴 글을 가져와 GitHub Pages(https://ocjune.github.io)로 배포하는 개인 기술 블로그예요.
 
@@ -22,7 +22,7 @@ npm run preview    # 빌드 결과 확인
 ## 배포 설정 (한 번만)
 
 1. 노션에서 [내부 통합](https://www.notion.so/profile/integrations)을 만들고 토큰을 복사해요.
-2. 노션 "mylog tech 블로그" 페이지 → `···` → **연결** → 만든 통합을 추가해요.
+2. 노션 "Juniverse 블로그" 페이지 → `···` → **연결** → 만든 통합을 추가해요.
 3. GitHub 저장소 **Settings → Secrets and variables → Actions**에 아래 값을 등록해요.
 
 | 이름 | 값 | 필수 |
@@ -40,7 +40,7 @@ npm run preview    # 빌드 결과 확인
 
 ## 글 쓰는 규칙
 
-노션 "mylog tech 블로그" 페이지에 자세히 적어 두었어요. 요약하면:
+노션 "Juniverse 블로그" 페이지에 자세히 적어 두었어요. 요약하면:
 
 - 푸터·공유 미리보기의 소개 문구는 **Posts 데이터베이스 설명**을 고치면 바뀌어요.
 - **Status**가 `발행`인 글만 올라가요. **Slug**가 주소(`/posts/<slug>`)가 돼요.

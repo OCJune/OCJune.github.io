@@ -2,7 +2,7 @@
 export const formatDate = (iso: string) => iso.slice(0, 10).replaceAll('-', '.')
 
 export const SITE = {
-  name: 'mylog tech',
+  name: 'Juniverse',
   description: '개발하면서 배운 것들을 기록합니다.',
   github: 'https://github.com/OCJune',
 } as const

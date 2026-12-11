@@ -36,25 +36,42 @@ const el = (type: string, style: Record<string, unknown>, children?: unknown): N
   props: { style, children },
 })
 
+const svgUri = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
+const img = (src: string, style: { width: number; height: number } & Record<string, unknown>): Node => ({
+  type: 'img',
+  props: { src, width: style.width, height: style.height, style },
+})
+
+// Figma "Logo Mark" Surface=Navy (네이비 배경용이라 궤도가 라임이에요)
+const MARK_SVG = svgUri(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">` +
+    `<ellipse cx="12" cy="13" rx="11" ry="3.6" transform="rotate(-20 12 13)" stroke="${LIME}" stroke-width="1.6"/>` +
+    `<circle cx="12" cy="13" r="6.5" fill="${MAGENTA}"/>` +
+    `<path d="M1 13A11 3.6 0 0 0 23 13" transform="rotate(-20 12 13)" stroke="${LIME}" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<circle cx="19" cy="3.7" r="2.5" fill="${LIME}"/></svg>`,
+)
+
+// 오른쪽 위 행성 + 궤도 + 달. 궤도 뒤쪽은 흐리게 행성 뒤에, 앞쪽은 행성 위에 그려요.
+const DECO_SVG = svgUri(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">` +
+    `<ellipse cx="1160" cy="90" rx="452" ry="150" transform="rotate(-35 1160 90)" stroke="${LIME}" stroke-width="5" opacity="0.35"/>` +
+    `<circle cx="1160" cy="90" r="260" fill="${MAGENTA}"/>` +
+    `<path d="M708 90A452 150 0 0 0 1612 90" transform="rotate(-35 1160 90)" stroke="${LIME}" stroke-width="5" opacity="0.9"/>` +
+    `<circle cx="930" cy="368" r="70" fill="${LIME}"/></svg>`,
+)
+
 const logo = (size: 'sm' | 'lg') => {
-  const mark = size === 'lg' ? 56 : 40
-  const fontSize = size === 'lg' ? 52 : 34
-  return el('div', { display: 'flex', alignItems: 'center', gap: size === 'lg' ? 20 : 16 }, [
-    el('div', { display: 'flex', position: 'relative', width: mark, height: mark }, [
-      el('div', { position: 'absolute', left: 0, top: 0, width: mark * 0.8, height: mark * 0.8, borderRadius: mark * 0.25, background: MAGENTA }),
-      el('div', { position: 'absolute', right: 0, bottom: 0, width: mark * 0.46, height: mark * 0.46, borderRadius: 999, background: LIME }),
-    ]),
-    el('div', { display: 'flex', gap: size === 'lg' ? 16 : 12, fontSize, color: LIGHT }, [
-      el('span', { fontWeight: 700 }, 'mylog'),
-      el('span', { fontWeight: 400, color: LIME }, 'tech'),
-    ]),
+  const mark = size === 'lg' ? 72 : 48
+  const fontSize = size === 'lg' ? 54 : 34
+  return el('div', { display: 'flex', alignItems: 'center', gap: size === 'lg' ? 20 : 14 }, [
+    img(MARK_SVG, { width: mark, height: mark }),
+    el('div', { display: 'flex', fontSize, fontWeight: 700, color: LIGHT, letterSpacing: -0.5 }, 'Juniverse'),
   ])
 }
 
 const frame = (children: Node[]) =>
   el('div', { width: W, height: H, display: 'flex', position: 'relative', background: NAVY, fontFamily: 'Noto Sans KR', overflow: 'hidden' }, [
-    el('div', { position: 'absolute', left: 878, top: -172, width: 524, height: 524, borderRadius: 999, background: MAGENTA }),
-    el('div', { position: 'absolute', left: 860, top: 298, width: 140, height: 140, borderRadius: 999, background: LIME }),
+    img(DECO_SVG, { position: 'absolute', left: 0, top: 0, width: W, height: H }),
     el('div', { position: 'absolute', left: 80, top: 72, right: 80, bottom: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', wordBreak: 'keep-all' }, children),
   ])
 
