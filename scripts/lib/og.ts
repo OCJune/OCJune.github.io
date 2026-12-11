@@ -100,7 +100,7 @@ export function renderDefaultOg(description: string, tags: string[]) {
   return render(
     frame([
       logo('lg'),
-      el('div', { display: 'flex', maxWidth: 640, fontSize: 56, fontWeight: 700, lineHeight: 1.45, color: LIGHT, letterSpacing: -1.5 }, description),
+      el('div', { display: 'flex', maxWidth: 680, fontSize: description.length > 40 ? 44 : 56, fontWeight: 700, lineHeight: 1.45, color: LIGHT, letterSpacing: -1.5 }, description),
       el('div', { display: 'flex', fontSize: 22, color: MUTED }, tags.slice(0, 4).join(' · ')),
     ]),
   )

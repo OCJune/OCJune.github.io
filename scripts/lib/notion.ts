@@ -61,6 +61,13 @@ function toMeta(page: PageObjectResponse): NotionPostMeta {
   }
 }
 
+/** Posts 데이터베이스 설명을 블로그 소개 문구로 써요. 비어 있으면 undefined를 돌려줘요. */
+export async function fetchSiteDescription(notion: Client): Promise<string | undefined> {
+  const ds = await notion.dataSources.retrieve({ data_source_id: env.notionDataSourceId! })
+  const text = 'description' in ds ? ds.description.map((t) => t.plain_text).join('').trim() : ''
+  return text || undefined
+}
+
 /** Status가 '발행'인 글을 최신순으로 가져와요. */
 export async function fetchPublishedPosts(notion: Client): Promise<NotionPostMeta[]> {
   const pages: PageObjectResponse[] = []

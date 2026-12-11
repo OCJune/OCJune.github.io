@@ -1,6 +1,8 @@
-import { Link, type ErrorComponentProps } from '@tanstack/react-router'
+import { useQueryErrorResetBoundary } from '@tanstack/react-query'
+import { Link, useRouter, type ErrorComponentProps } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { setSearchOpen } from '../components/search-store'
+import { StateView } from '../components/StateView'
 import { setDocumentTitle } from '../lib/format'
 
 export function NotFoundPage() {
@@ -27,19 +29,36 @@ export function NotFoundPage() {
   )
 }
 
-export function ErrorPage({ error, reset }: ErrorComponentProps) {
+/** 글 데이터를 불러오지 못했을 때 (네트워크 오류, 배포 중 파일 교체 등) */
+export function ErrorPage({ error }: ErrorComponentProps) {
+  const router = useRouter()
+  const queryErrorBoundary = useQueryErrorResetBoundary()
+
+  useEffect(() => {
+    setDocumentTitle('글을 불러오지 못했어요')
+    // 오류 화면이 뜨면 Query의 오류 상태를 풀어 두어야 다시 시도할 때 새로 요청해요.
+    queryErrorBoundary.reset()
+  }, [queryErrorBoundary])
+
+  if (import.meta.env.DEV) console.error(error)
+
   return (
-    <div className="container not-found">
-      <h1>문제가 생겼어요</h1>
-      <p>{(error instanceof Error && error.message) || '잠시 후 다시 시도해 주세요.'}</p>
-      <div className="not-found__actions">
-        <button type="button" className="button" data-variant="primary" onClick={reset}>
-          다시 시도
-        </button>
-        <Link to="/" className="button" data-variant="secondary">
-          홈으로 가기
-        </Link>
-      </div>
+    <div className="container">
+      <StateView
+        type="error"
+        title="글을 불러오지 못했어요"
+        description={'일시적인 문제일 수 있어요.\n잠시 후 다시 시도해 주세요.'}
+        actions={
+          <>
+            <button type="button" className="button" data-variant="primary" onClick={() => void router.invalidate()}>
+              다시 시도
+            </button>
+            <Link to="/" className="button" data-variant="secondary">
+              홈으로
+            </Link>
+          </>
+        }
+      />
     </div>
   )
 }

@@ -44,7 +44,7 @@ jobs:
         run: npm run build
         env:
           # 저장소 Settings → Secrets and variables → Actions에 등록한 값이에요.
-          # 비어 있으면 예시 글로 빌드돼요.
+          # 비어 있으면 글 없이 빌드돼서 빈 상태 화면이 보여요.
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_DATA_SOURCE_ID: ${{ secrets.NOTION_DATA_SOURCE_ID }}
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}

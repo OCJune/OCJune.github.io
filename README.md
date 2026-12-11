@@ -11,7 +11,7 @@
 
 ```bash
 npm install
-npm run dev        # 예시 글(또는 .env.local의 노션 글)로 개발 서버 실행
+npm run dev        # .env.local의 노션 글로 개발 서버 실행 (키가 없으면 빈 상태 화면)
 npm run build      # 콘텐츠 생성 → 타입 검사 → 번들 → 글별 HTML·OG 이미지·RSS 생성
 npm run preview    # 빌드 결과 확인
 ```
@@ -35,12 +35,14 @@ npm run preview    # 빌드 결과 확인
 
 4. **Actions → Deploy to GitHub Pages → Run workflow**로 바로 배포해요.
 
-시크릿이 없으면 예시 글로 빌드돼서 배포는 항상 성공해요.
+시크릿이 없으면 글 없이 빌드돼서 "아직 발행된 글이 없어요" 화면이 보여요.
+노션 요청이 실패하면 빌드가 멈추고, 이미 배포된 사이트는 그대로 남아요.
 
 ## 글 쓰는 규칙
 
 노션 "mylog tech 블로그" 페이지에 자세히 적어 두었어요. 요약하면:
 
+- 푸터·공유 미리보기의 소개 문구는 **Posts 데이터베이스 설명**을 고치면 바뀌어요.
 - **Status**가 `발행`인 글만 올라가요. **Slug**가 주소(`/posts/<slug>`)가 돼요.
 - 이미지 캡션 첫 줄은 설명(`[사진 n]`), `그림:`으로 시작하면 `[그림 n]`, `출처:`로 시작하는 줄은 출처예요.
 - 노션 제목 1·2·3은 블로그에서 한 단계 작은 제목(h2·h3·h4)이 돼요.
@@ -50,7 +52,7 @@ npm run preview    # 빌드 결과 확인
 
 ```
 scripts/
-  build-content.ts     노션(또는 예시 글) → public/data/*.json
+  build-content.ts     노션 → public/data/*.json (블로그 소개 문구는 Posts DB 설명)
   postbuild.ts         dist/posts/<slug>.html, 404.html, og/*.png, rss.xml, sitemap.xml
   lib/                 노션 조회, 블록 변환, 마크다운 → HTML, 이미지 저장, OG 이미지
   __checks__/          노션 토큰 없이 변환기를 점검하는 스크립트 (npm run check)

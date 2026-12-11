@@ -1,61 +1,48 @@
 /**
  * 노션 Posts 데이터베이스 → public/data/*.json
- * - NOTION_TOKEN, NOTION_DATA_SOURCE_ID가 있으면 노션에서, 없으면 예시 글(samples.ts)로 만들어요.
+ * - NOTION_TOKEN, NOTION_DATA_SOURCE_ID가 없으면 글 없이 빌드해요. (화면에는 빈 상태가 보여요)
+ * - 노션 요청이 실패하면 빌드를 멈춰요. 배포가 중단되니 이미 올라간 사이트는 그대로 남아요.
  * - 결과 JSON은 화면(TanStack Query)과 postbuild(사전 렌더링·RSS·OG 이미지)가 함께 써요.
  */
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import type { PostDetail, PostIndex, PostIndexEntry, TagCount } from '../src/content-types.ts'
+import type { PostDetail, PostIndex, PostIndexEntry, SiteInfo, TagCount } from '../src/content-types.ts'
 import { hasCloudinary, hasNotion } from './lib/env.ts'
 import { createConverter } from './lib/notion-markdown.ts'
-import { createNotionClient, fetchPublishedPosts } from './lib/notion.ts'
+import { createNotionClient, fetchPublishedPosts, fetchSiteDescription } from './lib/notion.ts'
 import { renderMarkdown } from './lib/render.ts'
-import { samplePosts } from './lib/samples.ts'
 
 const OUT = path.resolve('public/data')
 const SEARCH_TEXT_LIMIT = 4000
+/** 노션 데이터베이스 설명이 비어 있을 때 쓰는 기본 문구예요. */
+const DEFAULT_DESCRIPTION = '개발하면서 배운 것들을 기록합니다.'
 
 interface Built {
   entry: PostIndexEntry
   html: string
 }
 
-async function fromNotion(): Promise<Built[]> {
+async function fromNotion(): Promise<{ site: SiteInfo; built: Built[] }> {
   const notion = createNotionClient()
   const toMarkdown = createConverter(notion)
+  const description = await fetchSiteDescription(notion)
+  if (!description) console.warn('Posts 데이터베이스 설명이 비어 있어서 기본 소개 문구를 써요.')
   const metas = await fetchPublishedPosts(notion)
   console.log(`노션에서 발행된 글 ${metas.length}개를 찾았어요. (이미지 저장: ${hasCloudinary ? 'Cloudinary' : '사이트 내부'})`)
   const built: Built[] = []
   // 노션 API 요청 한도(평균 초당 3회)를 넘지 않도록 글은 하나씩 처리해요.
   for (const meta of metas) {
-    const markdown = await toMarkdown(meta.id)
-    const { html, text } = await renderMarkdown(markdown)
-    const { id: _id, ...summary } = meta
-    built.push({ entry: { ...summary, searchText: text.slice(0, SEARCH_TEXT_LIMIT) }, html })
-    console.log(`  ✓ ${meta.title}`)
+    try {
+      const markdown = await toMarkdown(meta.id)
+      const { html, text } = await renderMarkdown(markdown)
+      const { id: _id, ...summary } = meta
+      built.push({ entry: { ...summary, searchText: text.slice(0, SEARCH_TEXT_LIMIT) }, html })
+      console.log(`  ✓ ${meta.title}`)
+    } catch (err) {
+      throw new Error(`"${meta.title}" 글을 변환하지 못했어요: ${(err as Error).message}`, { cause: err })
+    }
   }
-  return built
-}
-
-async function fromSamples(): Promise<Built[]> {
-  console.log('NOTION_TOKEN 또는 NOTION_DATA_SOURCE_ID가 없어서 예시 글로 만들어요.')
-  return Promise.all(
-    samplePosts.map(async (p) => {
-      const { html, text } = await renderMarkdown(p.markdown)
-      return {
-        entry: {
-          slug: p.slug,
-          title: p.title,
-          description: p.description,
-          date: p.date,
-          updated: `${p.date}T00:00:00.000Z`,
-          tags: p.tags,
-          searchText: text.slice(0, SEARCH_TEXT_LIMIT),
-        },
-        html,
-      }
-    }),
-  )
+  return { site: { description: description ?? DEFAULT_DESCRIPTION }, built }
 }
 
 function countTags(entries: PostIndexEntry[]): TagCount[] {
@@ -71,7 +58,13 @@ function countTags(entries: PostIndexEntry[]): TagCount[] {
 }
 
 async function main() {
-  const built = hasNotion ? await fromNotion() : await fromSamples()
+  let site: SiteInfo = { description: DEFAULT_DESCRIPTION }
+  let built: Built[] = []
+  if (hasNotion) {
+    ;({ site, built } = await fromNotion())
+  } else {
+    console.warn('NOTION_TOKEN 또는 NOTION_DATA_SOURCE_ID가 없어서 글 없이 빌드해요. (빈 상태 화면이 보여요)')
+  }
   built.sort((a, b) => b.entry.date.localeCompare(a.entry.date))
 
   await rm(OUT, { recursive: true, force: true })
@@ -79,7 +72,8 @@ async function main() {
 
   const index: PostIndex = {
     generatedAt: new Date().toISOString(),
-    source: hasNotion ? 'notion' : 'sample',
+    source: hasNotion ? 'notion' : 'none',
+    site,
     posts: built.map((b) => b.entry),
     tags: countTags(built.map((b) => b.entry)),
   }
@@ -100,7 +94,7 @@ async function main() {
       return writeFile(path.join(OUT, 'posts', `${entry.slug}.json`), JSON.stringify(detail))
     }),
   )
-  console.log(`public/data에 글 ${built.length}개를 썼어요.`)
+  console.log(`public/data에 글 ${built.length}개를 썼어요. 소개 문구: "${site.description}"`)
 }
 
 main().catch((err) => {

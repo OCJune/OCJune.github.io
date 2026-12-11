@@ -142,12 +142,19 @@ export function SearchDialog() {
               </div>
             </>
           ) : (
-            !isPending && (
+            !isPending &&
+            (posts.length === 0 ? (
+              // 발행된 글이 없으면 검색어와 상관없이 같은 안내를 보여줘요. (목록을 아직 못 불러온 경우 포함)
+              <div className="search-dialog__empty">
+                <strong>{data ? '아직 발행된 글이 없어요' : '글 목록을 불러오지 못했어요'}</strong>
+                {data ? '첫 글이 올라오면 여기서 찾을 수 있어요.' : '잠시 후 다시 열어 보세요.'}
+              </div>
+            ) : (
               <div className="search-dialog__empty">
                 <strong>‘{debouncedQuery}’에 맞는 글이 없어요</strong>
                 다른 단어로 검색하거나 태그 이름으로 찾아보세요.
               </div>
-            )
+            ))
           )}
         </div>
 

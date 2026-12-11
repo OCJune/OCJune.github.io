@@ -13,11 +13,12 @@ import { escapeHtml } from './lib/rich-text.ts'
 
 const DIST = path.resolve('dist')
 const SITE_NAME = 'mylog tech'
-const SITE_DESC = '개발하면서 배운 것들을 기록합니다.'
 const url = (p: string) => `${env.siteUrl}${p}`
 
 const index = JSON.parse(await readFile(path.join(DIST, 'data/index.json'), 'utf8')) as PostIndex
 const template = await readFile(path.join(DIST, 'index.html'), 'utf8')
+// 노션 Posts 데이터베이스 설명에서 가져온 소개 문구예요.
+const SITE_DESC = index.site.description
 
 interface PageMeta {
   title: string
@@ -137,7 +138,7 @@ await writeFile(
   <channel>
     <title>${SITE_NAME}</title>
     <link>${url('/')}</link>
-    <description>${SITE_DESC}</description>
+    <description>${escapeHtml(SITE_DESC)}</description>
     <language>ko</language>
     <atom:link href="${url('/rss.xml')}" rel="self" type="application/rss+xml" />
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
@@ -161,5 +162,5 @@ await writeFile(path.join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitem
 await writeFile(path.join(DIST, '.nojekyll'), '')
 
 console.log(
-  `postbuild: 글 ${index.posts.length}개 페이지, 404.html, rss.xml, sitemap.xml${hasDefaultOg ? ', OG 이미지' : ''}를 만들었어요. (데이터: ${index.source === 'notion' ? '노션' : '예시 글'})`,
+  `postbuild: 글 ${index.posts.length}개 페이지, 404.html, rss.xml, sitemap.xml${hasDefaultOg ? ', OG 이미지' : ''}를 만들었어요. (데이터: ${index.source === 'notion' ? '노션' : '없음 — 빈 상태'})`,
 )

@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-router'
 import { RootLayout } from './components/RootLayout'
 import { postIndexQuery, postQuery } from './lib/queries'
-import { HomePage } from './pages/HomePage'
+import { HomePage, HomeSkeleton } from './pages/HomePage'
 import { ErrorPage, NotFoundPage } from './pages/NotFoundPage'
 import { PostPage, PostSkeleton } from './pages/PostPage'
 
@@ -32,6 +32,7 @@ const indexRoute = createRoute({
     }
   },
   loader: ({ context }) => context.queryClient.ensureQueryData(postIndexQuery),
+  pendingComponent: HomeSkeleton,
   component: function HomeRoute() {
     const { tag, page } = indexRoute.useSearch()
     return <HomePage tag={tag} page={page} />
