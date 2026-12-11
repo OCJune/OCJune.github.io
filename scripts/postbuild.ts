@@ -1,6 +1,6 @@
 /**
  * vite build 다음에 실행돼요.
- * - dist/posts/<slug>/index.html: 글마다 제목·설명·OG 이미지를 넣은 HTML (공유 미리보기, 검색 노출, 새로고침 대응)
+ * - dist/posts/<slug>.html: 글마다 제목·설명·OG 이미지를 넣은 HTML (공유 미리보기, 검색 노출, 새로고침 대응)
  * - dist/404.html: GitHub Pages에서 알 수 없는 주소도 앱이 열리도록 하는 대체 페이지
  * - dist/og/*.png, dist/rss.xml, dist/sitemap.xml, dist/robots.txt
  */
@@ -86,10 +86,10 @@ for (const summary of index.posts) {
   const post = JSON.parse(await readFile(path.join(DIST, 'data/posts', `${summary.slug}.json`), 'utf8')) as PostDetail
   const ogName = `${post.slug}.png`
   const ok = await writeOg(ogName, renderPostOg({ title: post.title, date: post.date.replaceAll('-', '.'), tags: post.tags.map((t) => t.name) }))
-  const dir = path.join(DIST, 'posts', post.slug)
-  await mkdir(dir, { recursive: true })
+  // posts/<slug>.html로 두면 GitHub Pages가 /posts/<slug>를 슬래시 리다이렉트 없이 바로 보여줘요.
+  await mkdir(path.join(DIST, 'posts'), { recursive: true })
   await writeFile(
-    path.join(dir, 'index.html'),
+    path.join(DIST, 'posts', `${post.slug}.html`),
     withMeta(
       template,
       {

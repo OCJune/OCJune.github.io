@@ -51,7 +51,7 @@ npm run preview    # 빌드 결과 확인
 ```
 scripts/
   build-content.ts     노션(또는 예시 글) → public/data/*.json
-  postbuild.ts         dist/posts/<slug>/index.html, 404.html, og/*.png, rss.xml, sitemap.xml
+  postbuild.ts         dist/posts/<slug>.html, 404.html, og/*.png, rss.xml, sitemap.xml
   lib/                 노션 조회, 블록 변환, 마크다운 → HTML, 이미지 저장, OG 이미지
   __checks__/          노션 토큰 없이 변환기를 점검하는 스크립트 (npm run check)
 src/
