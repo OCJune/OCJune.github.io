@@ -13,6 +13,9 @@ export interface StoredImage {
 
 const LOCAL_DIR = path.resolve('public/notion-images')
 const WIDTHS = [720, 1440] as const
+// Cloudinary 미디어 라이브러리에서 이미지가 들어갈 폴더예요.
+// public ID 앞에도 같은 이름을 붙여서, 폴더 방식이 Fixed인 예전 계정에서도 같은 폴더에 들어가요.
+const CLOUDINARY_FOLDER = 'juniverse'
 
 if (hasCloudinary) {
   cloudinary.config({
@@ -43,6 +46,7 @@ async function storeInCloudinary(url: string, publicId: string): Promise<StoredI
   } catch {
     const uploaded = await cloudinary.uploader.upload(url, {
       public_id: publicId,
+      asset_folder: CLOUDINARY_FOLDER,
       overwrite: false,
       unique_filename: false,
       resource_type: 'image',
@@ -79,7 +83,7 @@ async function storeLocally(url: string, key: string): Promise<StoredImage> {
  */
 export async function storeImage(url: string, blockId: string, version: string): Promise<StoredImage> {
   const key = `${blockId.replaceAll('-', '')}-${createHash('sha1').update(version).digest('hex').slice(0, 8)}`
-  if (hasCloudinary) return storeInCloudinary(url, `blog/${key}`)
+  if (hasCloudinary) return storeInCloudinary(url, `${CLOUDINARY_FOLDER}/${key}`)
   if (isNotionHosted(url)) return storeLocally(url, key)
   return { src: url }
 }
