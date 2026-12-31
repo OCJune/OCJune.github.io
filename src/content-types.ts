@@ -33,14 +33,12 @@ export interface PostIndexEntry extends PostSummary {
 }
 
 export interface SiteInfo {
-  /** 노션 Posts 데이터베이스의 설명. 푸터·공유 미리보기·RSS에 쓰여요. */
+  /** content/site.yml의 소개 문구. 푸터·공유 미리보기·RSS에 쓰여요. */
   description: string
 }
 
 export interface PostIndex {
   generatedAt: string
-  /** none: 노션 키 없이 빌드해서 글이 비어 있는 상태 */
-  source: 'notion' | 'none'
   site: SiteInfo
   posts: PostIndexEntry[]
   tags: TagCount[]

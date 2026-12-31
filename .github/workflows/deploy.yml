@@ -1,12 +1,10 @@
 name: Deploy to GitHub Pages
 
 on:
+  # content/의 글·이미지를 main에 푸시하면 바로 배포돼요.
   push:
     branches: [main]
-  # 노션에서 새로 발행한 글을 3시간마다 반영해요. (UTC 기준)
-  schedule:
-    - cron: '17 */3 * * *'
-  # Actions 탭에서 "Run workflow"로 바로 배포할 수도 있어요.
+  # Actions 탭에서 "Run workflow"로 다시 배포할 수도 있어요.
   workflow_dispatch:
 
 permissions:
@@ -23,6 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          # 글의 마지막 수정 시각을 커밋 기록에서 읽어서 전체 기록을 받아요.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v5
         with:
@@ -37,19 +38,11 @@ jobs:
           path: node_modules/.cache/og-fonts
           key: og-fonts-noto-sans-kr-v1
 
-      - name: Check Notion converter
+      - name: Check markdown converter
         run: npm run check
 
       - name: Build
         run: npm run build
-        env:
-          # 저장소 Settings → Secrets and variables → Actions에 등록한 값이에요.
-          # 비어 있으면 글 없이 빌드돼서 빈 상태 화면이 보여요.
-          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
-          NOTION_DATA_SOURCE_ID: ${{ secrets.NOTION_DATA_SOURCE_ID }}
-          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
-          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
-          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
 
       - uses: actions/configure-pages@v5
 

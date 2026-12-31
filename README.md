@@ -1,61 +1,95 @@
 # Juniverse
 
-노션에 쓴 글을 가져와 GitHub Pages(https://ocjune.github.io)로 배포하는 개인 기술 블로그예요.
+저장소에 마크다운으로 쓴 글을 GitHub Pages(https://ocjune.github.io)로 배포하는 개인 기술 블로그예요.
 
 - **화면**: Vite + React 19, TanStack Router(주소), TanStack Query(데이터), React Compiler(자동 메모이제이션)
-- **글**: 노션 Posts 데이터베이스 → 빌드할 때 HTML로 변환 → `public/data/*.json`
-- **이미지**: Cloudinary(키가 있을 때) 또는 사이트 안(`public/notion-images`)
-- **배포**: GitHub Actions가 push할 때, 3시간마다, 수동 실행할 때 빌드해서 Pages에 올려요.
+- **글**: `content/posts/*.md` → 빌드할 때 HTML로 변환 → `public/data/*.json`
+- **이미지**: `content/assets/<주소>/` → 빌드할 때 `/media/<주소>/`로 복사 (가로·세로 크기를 읽어 넣어요)
+- **배포**: main에 푸시하면 GitHub Actions가 빌드해서 Pages에 올려요. (약 2분)
+
+## 글 쓰고 올리기
+
+1. `content/posts/_template.md`를 복사해 `content/posts/<주소>.md`로 저장해요. 파일 이름이 주소가 돼요.
+   - `react-compiler.md` → `https://ocjune.github.io/posts/react-compiler`
+2. 이미지는 `content/assets/<주소>/`에 넣고 본문에 상대 경로로 적어요.
+3. `npm run dev`로 미리 봐요. 글·이미지를 고치면 화면이 알아서 새로고침돼요.
+4. 머리말의 `draft: true`를 지우고(또는 `false`) 커밋·푸시하면 발행돼요.
+
+```bash
+git add content
+git commit -m "Add react compiler post"
+git push
+```
+
+```
+content/
+  site.yml                    블로그 소개 문구, 태그 색
+  posts/
+    _template.md              글 양식 (_로 시작하는 파일은 올라가지 않아요)
+    react-compiler.md
+  assets/
+    react-compiler/
+      1.jpg
+      diagram.png
+```
+
+## 글 쓰는 규칙
+
+### 머리말
+
+```yaml
+---
+title: 글 제목                  # 필수
+date: 2026-12-31               # 필수. 목록은 이 날짜 최신순이에요.
+description: 한 문장 요약        # 목록·공유 미리보기에 나와요.
+tags: [React, 회고]
+draft: true                    # true면 발행하지 않아요. (npm run dev에서는 보여요)
+slug: my-post                  # 선택: 파일 이름 대신 쓸 주소
+---
+```
+
+- 머리말이 잘못됐거나 이미지 파일이 없으면 빌드가 멈춰요. 이미 배포된 사이트는 그대로 남아요.
+- 발행한 뒤에 파일 이름(주소)을 바꾸면 예전 주소가 404가 돼요.
+- 마지막 수정 시각은 커밋 기록에서 읽어요.
+
+### 본문
+
+| 쓰고 싶은 것 | 이렇게 써요 |
+| --- | --- |
+| 제목 | `##`부터 써요. 글 제목(h1)은 머리말의 `title`이에요. `#`을 쓰면 한 단계씩 작아져요. |
+| 사진 | `![사진 설명](../assets/<주소>/1.jpg)` → `[사진 n] 사진 설명` |
+| 그림 | `![그림: 설명](../assets/<주소>/diagram.png)` → `[그림 n] 설명` |
+| 출처 | 이미지 바로 다음 줄에 `출처: [이름](주소)` |
+| 콜아웃 | `> [!TIP]` 다음 줄부터 내용. NOTE(회색) · TIP(라임) · IMPORTANT(네이비) · WARNING · CAUTION(마젠타) |
+| 목차 | `[[toc]]`만 한 줄에 |
+| 북마크 카드 | 주소만 한 줄에. 유튜브 주소면 동영상이 들어가요. |
+| 토글 | `<details><summary>제목</summary>` … `</details>` (안쪽 앞뒤에 빈 줄) |
+| 코드 | ` ```ts ` 처럼 언어를 적으면 하이라이트와 언어 라벨이 붙어요. |
+| 수식 | `$인라인$`, `$$ 블록 $$` (KaTeX) |
+
+- 파일 이름에 공백이 있으면 `![설명](<../assets/my-post/내 사진.jpg>)`처럼 `< >`로 감싸요.
+- 이미지는 빌드 때 원본 그대로 복사돼요. 큰 사진은 올리기 전에 가로 1440px 정도로 줄여 주세요.
+- 태그 색은 `content/site.yml`의 `tagTones`에서 정해요. 적지 않으면 이름에 따라 자동으로 정해져요.
 
 ## 로컬에서 실행
 
 ```bash
 npm install
-npm run dev        # .env.local의 노션 글로 개발 서버 실행 (키가 없으면 빈 상태 화면)
+npm run dev        # 초안까지 포함해서 개발 서버 실행
 npm run build      # 콘텐츠 생성 → 타입 검사 → 번들 → 글별 HTML·OG 이미지·RSS 생성
 npm run preview    # 빌드 결과 확인
+npm run check      # 마크다운 변환 규칙 점검
 ```
-
-노션 글로 실행하려면 `.env.example`을 `.env.local`로 복사하고 `NOTION_TOKEN`을 채워요.
-`.env*` 파일은 `.gitignore`에 들어 있어 GitHub에 올라가지 않아요.
-
-## 배포 설정 (한 번만)
-
-1. 노션에서 [내부 통합](https://www.notion.so/profile/integrations)을 만들고 토큰을 복사해요.
-2. 노션 "Juniverse 블로그" 페이지 → `···` → **연결** → 만든 통합을 추가해요.
-3. GitHub 저장소 **Settings → Secrets and variables → Actions**에 아래 값을 등록해요.
-
-| 이름 | 값 | 필수 |
-| --- | --- | --- |
-| `NOTION_TOKEN` | 노션 통합 토큰 | ✓ |
-| `NOTION_DATA_SOURCE_ID` | `43383929-9dc0-81ab-a099-000bb7a67c4a` | ✓ |
-| `CLOUDINARY_CLOUD_NAME` | Cloudinary Cloud name | |
-| `CLOUDINARY_API_KEY` | Cloudinary API key | |
-| `CLOUDINARY_API_SECRET` | Cloudinary API secret | |
-
-4. **Actions → Deploy to GitHub Pages → Run workflow**로 바로 배포해요.
-
-시크릿이 없으면 글 없이 빌드돼서 "아직 발행된 글이 없어요" 화면이 보여요.
-노션 요청이 실패하면 빌드가 멈추고, 이미 배포된 사이트는 그대로 남아요.
-
-## 글 쓰는 규칙
-
-노션 "Juniverse 블로그" 페이지에 자세히 적어 두었어요. 요약하면:
-
-- 푸터·공유 미리보기의 소개 문구는 **Posts 데이터베이스 설명**을 고치면 바뀌어요.
-- **Status**가 `발행`인 글만 올라가요. **Slug**가 주소(`/posts/<slug>`)가 돼요.
-- 이미지 캡션 첫 줄은 설명(`[사진 n]`), `그림:`으로 시작하면 `[그림 n]`, `출처:`로 시작하는 줄은 출처예요.
-- 노션 제목 1·2·3은 블로그에서 한 단계 작은 제목(h2·h3·h4)이 돼요.
-- 태그 색은 노션 선택지 색을 따라가요: 분홍·빨강·주황 → 마젠타, 파랑·보라 → 네이비, 노랑·초록·갈색 → 라임, 그 밖 → 회색.
 
 ## 구조
 
 ```
+content/               글(posts), 이미지(assets), 블로그 설정(site.yml)
 scripts/
-  build-content.ts     노션 → public/data/*.json (블로그 소개 문구는 Posts DB 설명)
+  build-content.ts     content/ → public/data/*.json, public/media/
   postbuild.ts         dist/posts/<slug>.html, 404.html, og/*.png, rss.xml, sitemap.xml
-  lib/                 노션 조회, 블록 변환, 마크다운 → HTML, 이미지 저장, OG 이미지
-  __checks__/          노션 토큰 없이 변환기를 점검하는 스크립트 (npm run check)
+  lib/                 글 읽기, 마크다운 → HTML(그림·콜아웃·북마크), 이미지 복사, OG 이미지
+  __checks__/          변환 규칙 점검 (npm run check)
 src/
   router.tsx           라우트: /, /?tag=…&page=…, /posts/$slug
   pages/               홈, 글, 404

@@ -23,14 +23,13 @@ dist-ssr
 *.sln
 *.sw?
 
-# 환경 변수 (노션·Cloudinary 키는 절대 올리지 않아요)
+# 환경 변수
 .env
 .env.*
-!.env.example
 
-# 빌드할 때 노션에서 만들어지는 파일
+# 빌드할 때 content/에서 만들어지는 파일
 public/data
-public/notion-images
+public/media
 
 # oh-my-claudecode 실행 상태 파일
 .omc/

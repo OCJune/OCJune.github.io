@@ -94,7 +94,7 @@ export function PostBody({ html }: { html: string }) {
 
   return (
     <>
-      {/* 본문은 빌드 때 노션 → HTML로 변환된 신뢰할 수 있는 내용이에요. */}
+      {/* 본문은 빌드 때 저장소의 마크다운 → HTML로 변환된 신뢰할 수 있는 내용이에요. */}
       <div className="prose" dangerouslySetInnerHTML={{ __html: html }} onClick={onClick} />
       {zoomed && <Lightbox image={zoomed} onClose={() => setZoomed(null)} />}
     </>

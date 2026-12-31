@@ -11,7 +11,7 @@ const YEAR = new Date().getFullYear()
 export function Footer() {
   const { data } = useQuery(postIndexQuery)
   const topTags = data?.tags.slice(0, 3) ?? []
-  // 소개 문구는 노션 Posts 데이터베이스 설명이에요. 불러오기 전이나 실패했을 때는 기본 문구를 보여줘요.
+  // 소개 문구는 content/site.yml에서 와요. 불러오기 전이나 실패했을 때는 기본 문구를 보여줘요.
   const description = data?.site.description ?? SITE.description
 
   return (

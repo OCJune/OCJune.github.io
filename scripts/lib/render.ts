@@ -12,6 +12,7 @@ import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
+import { type BlocksOptions, remarkBlocks } from './markdown-blocks.ts'
 
 const h = (tagName: string, properties: Element['properties'], children: ElementContent[] = []): Element => ({
   type: 'element',
@@ -25,8 +26,13 @@ const hasClass = (el: Element, name: string) => {
   return Array.isArray(c) && c.includes(name)
 }
 
-/** 노션 제목 1·2·3 → h2·h3·h4. 페이지의 h1은 글 제목 하나뿐이에요. */
+/** 본문에 # 제목(h1)이 있으면 한 단계씩 내려요. 페이지의 h1은 글 제목 하나뿐이에요. */
 const rehypeShiftHeadings = () => (tree: Root) => {
+  let hasH1 = false
+  visit(tree, 'element', (el) => {
+    if (el.tagName === 'h1') hasH1 = true
+  })
+  if (!hasH1) return
   visit(tree, 'element', (el) => {
     const m = /^h([1-5])$/.exec(el.tagName)
     if (m) el.tagName = `h${Number(m[1]) + 1}`
@@ -77,7 +83,7 @@ const rehypeFigureNumbers = () => (tree: Root) => {
   })
 }
 
-/** 노션 목차 블록 자리에 h2·h3 목록을 채워요. */
+/** [[toc]] 자리에 h2·h3 목록을 채워요. */
 const rehypeToc = () => (tree: Root) => {
   const items: { depth: number; id: string; label: string }[] = []
   visit(tree, 'element', (el) => {
@@ -123,10 +129,12 @@ export interface RenderResult {
   text: string
 }
 
-const processor = unified()
+const createProcessor = (options: BlocksOptions) =>
+  unified()
   .use(remarkParse)
   .use(remarkGfm)
   .use(remarkMath)
+  .use(remarkBlocks, options)
   .use(remarkRehype, { allowDangerousHtml: true })
   .use(rehypeRaw)
   .use(rehypeShiftHeadings)
@@ -143,8 +151,9 @@ const processor = unified()
   .use(rehypeToc)
   .use(rehypeTweaks)
 
-/** 마크다운(노션에서 변환된 것)을 HTML과 검색용 텍스트로 바꿔요. */
-export async function renderMarkdown(markdown: string): Promise<RenderResult> {
+/** 마크다운을 HTML과 검색용 텍스트로 바꿔요. */
+export async function renderMarkdown(markdown: string, options: BlocksOptions = {}): Promise<RenderResult> {
+  const processor = createProcessor(options)
   const tree = (await processor.run(processor.parse(markdown))) as Root
   const plain = toString(tree).replace(/\s+/g, ' ').trim()
   const html = unified().use(rehypeStringify).stringify(tree)

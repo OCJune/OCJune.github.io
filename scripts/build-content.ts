@@ -1,48 +1,53 @@
 /**
- * 노션 Posts 데이터베이스 → public/data/*.json
- * - NOTION_TOKEN, NOTION_DATA_SOURCE_ID가 없으면 글 없이 빌드해요. (화면에는 빈 상태가 보여요)
- * - 노션 요청이 실패하면 빌드를 멈춰요. 배포가 중단되니 이미 올라간 사이트는 그대로 남아요.
+ * content/posts/*.md → public/data/*.json, content/assets → public/media
+ * - 머리말에 draft: true인 글은 빼요. `--drafts`를 붙이면(npm run dev) 초안도 넣어서 미리 볼 수 있어요.
+ * - 머리말이 잘못됐거나 이미지 파일이 없으면 빌드를 멈춰요. 배포가 중단되니 이미 올라간 사이트는 그대로 남아요.
  * - 결과 JSON은 화면(TanStack Query)과 postbuild(사전 렌더링·RSS·OG 이미지)가 함께 써요.
  */
+import { existsSync } from 'node:fs'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import type { PostDetail, PostIndex, PostIndexEntry, SiteInfo, TagCount } from '../src/content-types.ts'
-import { hasCloudinary, hasNotion } from './lib/env.ts'
-import { createConverter } from './lib/notion-markdown.ts'
-import { createNotionClient, fetchPublishedPosts, fetchSiteDescription } from './lib/notion.ts'
+import type { PostDetail, PostIndex, PostIndexEntry, TagCount } from '../src/content-types.ts'
+import { ASSETS_DIR, CONTENT_DIR, loadPosts, loadSiteConfig, type SourcePost } from './lib/content.ts'
+import { MEDIA_DIR, storeImage } from './lib/images.ts'
 import { renderMarkdown } from './lib/render.ts'
 
 const OUT = path.resolve('public/data')
+const PUBLIC_DIR = path.resolve('public')
 const SEARCH_TEXT_LIMIT = 4000
-/** 노션 데이터베이스 설명이 비어 있을 때 쓰는 기본 문구예요. */
-const DEFAULT_DESCRIPTION = '개발하면서 배운 것들을 기록합니다.'
+const includeDrafts = process.argv.includes('--drafts')
 
 interface Built {
   entry: PostIndexEntry
   html: string
 }
 
-async function fromNotion(): Promise<{ site: SiteInfo; built: Built[] }> {
-  const notion = createNotionClient()
-  const toMarkdown = createConverter(notion)
-  const description = await fetchSiteDescription(notion)
-  if (!description) console.warn('Posts 데이터베이스 설명이 비어 있어서 기본 소개 문구를 써요.')
-  const metas = await fetchPublishedPosts(notion)
-  console.log(`노션에서 발행된 글 ${metas.length}개를 찾았어요. (이미지 저장: ${hasCloudinary ? 'Cloudinary' : '사이트 내부'})`)
-  const built: Built[] = []
-  // 노션 API 요청 한도(평균 초당 3회)를 넘지 않도록 글은 하나씩 처리해요.
-  for (const meta of metas) {
-    try {
-      const markdown = await toMarkdown(meta.id)
-      const { html, text } = await renderMarkdown(markdown)
-      const { id: _id, ...summary } = meta
-      built.push({ entry: { ...summary, searchText: text.slice(0, SEARCH_TEXT_LIMIT) }, html })
-      console.log(`  ✓ ${meta.title}`)
-    } catch (err) {
-      throw new Error(`"${meta.title}" 글을 변환하지 못했어요: ${(err as Error).message}`, { cause: err })
-    }
+/** 글에 적은 이미지 경로를 실제 파일로 찾아요. 상대 경로는 md 파일 기준, /로 시작하면 content/ 기준이에요. */
+function locateImage(src: string, post: SourcePost): string | null {
+  const clean = src.split(/[?#]/)[0]
+  if (clean.startsWith('/')) {
+    const inContent = path.join(CONTENT_DIR, clean)
+    if (existsSync(inContent)) return inContent
+    // public/ 안의 파일(예: /favicon.svg)은 주소를 그대로 둬요.
+    if (existsSync(path.join(PUBLIC_DIR, clean))) return null
+    throw new Error(`이미지 "${src}"를 content${clean}에서 찾지 못했어요.`)
   }
-  return { site: { description: description ?? DEFAULT_DESCRIPTION }, built }
+  const file = path.resolve(path.dirname(post.path), clean)
+  if (!existsSync(file)) {
+    throw new Error(`이미지 "${src}"를 찾지 못했어요. (${path.relative(process.cwd(), file).split(path.sep).join('/')})`)
+  }
+  return file
+}
+
+async function build(post: SourcePost): Promise<Built> {
+  const { html, text } = await renderMarkdown(post.body, {
+    resolveImage: async (src) => {
+      const file = locateImage(src, post)
+      return file ? storeImage(file, { assetsDir: ASSETS_DIR, slug: post.slug }) : { src }
+    },
+  })
+  const { file: _f, path: _p, body: _b, draft: _d, ...summary } = post
+  return { entry: { ...summary, searchText: text.slice(0, SEARCH_TEXT_LIMIT) }, html }
 }
 
 function countTags(entries: PostIndexEntry[]): TagCount[] {
@@ -58,22 +63,32 @@ function countTags(entries: PostIndexEntry[]): TagCount[] {
 }
 
 async function main() {
-  let site: SiteInfo = { description: DEFAULT_DESCRIPTION }
-  let built: Built[] = []
-  if (hasNotion) {
-    ;({ site, built } = await fromNotion())
-  } else {
-    console.warn('NOTION_TOKEN 또는 NOTION_DATA_SOURCE_ID가 없어서 글 없이 빌드해요. (빈 상태 화면이 보여요)')
-  }
-  built.sort((a, b) => b.entry.date.localeCompare(a.entry.date))
+  const site = await loadSiteConfig()
+  const all = await loadPosts(site)
+  const posts = all.filter((p) => includeDrafts || !p.draft)
+  const drafts = all.length - posts.length
+  console.log(`content/posts에서 글 ${posts.length}개를 찾았어요.${drafts ? ` (초안 ${drafts}개 제외)` : ''}${includeDrafts ? ' (초안 포함)' : ''}`)
 
+  await rm(MEDIA_DIR, { recursive: true, force: true })
+  const built: Built[] = []
+  for (const post of posts) {
+    try {
+      built.push(await build(post))
+      console.log(`  ✓ ${post.title}${post.draft ? ' (초안)' : ''}`)
+    } catch (err) {
+      throw new Error(`"${post.file}" 글을 변환하지 못했어요: ${(err as Error).message}`, { cause: err })
+    }
+  }
+  // 최신순. 같은 날짜면 최근에 고친 글이 앞이에요.
+  built.sort((a, b) => b.entry.date.localeCompare(a.entry.date) || b.entry.updated.localeCompare(a.entry.updated))
+
+  // 모든 글을 변환한 뒤에 기존 데이터를 지워요. 변환에 실패하면 이전 데이터가 남아요.
   await rm(OUT, { recursive: true, force: true })
   await mkdir(path.join(OUT, 'posts'), { recursive: true })
 
   const index: PostIndex = {
     generatedAt: new Date().toISOString(),
-    source: hasNotion ? 'notion' : 'none',
-    site,
+    site: { description: site.description },
     posts: built.map((b) => b.entry),
     tags: countTags(built.map((b) => b.entry)),
   }
@@ -98,6 +113,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(err)
+  console.error(err instanceof Error ? err.message : err)
   process.exit(1)
 })
