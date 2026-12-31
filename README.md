@@ -45,12 +45,13 @@ description: 한 문장 요약        # 목록·공유 미리보기에 나와요
 tags: [React, 회고]
 draft: true                    # true면 발행하지 않아요. (npm run dev에서는 보여요)
 slug: my-post                  # 선택: 파일 이름 대신 쓸 주소
+updated: 2027-01-05            # 선택: 수정일을 직접 정할 때
 ---
 ```
 
 - 머리말이 잘못됐거나 이미지 파일이 없으면 빌드가 멈춰요. 이미 배포된 사이트는 그대로 남아요.
 - 발행한 뒤에 파일 이름(주소)을 바꾸면 예전 주소가 404가 돼요.
-- 마지막 수정 시각은 커밋 기록에서 읽어요.
+- 수정일은 `updated`가 없으면 그 파일의 마지막 커밋 날짜예요. 작성일과 처음 커밋한 날보다 늦을 때만 글 위에 `수정 2027.01.05`처럼 같이 나와요. 처음 올린 커밋만 있으면 나오지 않아요.
 
 ### 본문
 
@@ -70,6 +71,8 @@ slug: my-post                  # 선택: 파일 이름 대신 쓸 주소
 - 파일 이름에 공백이 있으면 `![설명](<../assets/my-post/내 사진.jpg>)`처럼 `< >`로 감싸요.
 - 이미지는 빌드 때 원본 그대로 복사돼요. 큰 사진은 올리기 전에 가로 1440px 정도로 줄여 주세요.
 - 태그 색은 `content/site.yml`의 `tagTones`에서 정해요. 적지 않으면 이름에 따라 자동으로 정해져요.
+- 블로그 소개 문구는 `content/site.yml`의 `description` 한 곳에서만 고쳐요. 푸터, `<meta>`, RSS, 기본 OG 이미지에 같이 들어가고, 비워 두면 빌드가 멈춰요.
+- 수식이 있는 글에서만 KaTeX 스타일을 불러와요.
 
 ## 로컬에서 실행
 
@@ -86,14 +89,15 @@ npm run check      # 마크다운 변환 규칙 점검
 ```
 content/               글(posts), 이미지(assets), 블로그 설정(site.yml)
 scripts/
-  build-content.ts     content/ → public/data/*.json, public/media/
+  build-content.ts     content/ → public/data/(index·posts/*·search).json, public/media/
   postbuild.ts         dist/posts/<slug>.html, 404.html, og/*.png, rss.xml, sitemap.xml
   lib/                 글 읽기, 마크다운 → HTML(그림·콜아웃·북마크), 이미지 복사, OG 이미지
   __checks__/          변환 규칙 점검 (npm run check)
 src/
   router.tsx           라우트: /, /?tag=…&page=…, /posts/$slug
   pages/               홈, 글, 404
-  components/          헤더·푸터·검색(디바운스)·태그 필터·본문(코드 복사, 이미지 확대)
+  components/          헤더·푸터·검색(열 때 search.json을 받아요)·태그 필터·본문(코드 복사, 이미지 확대)
   hooks/               useDebouncedValue, useThrottledScroll, useTheme
   styles/              Figma 토큰(라이트·다크), 컴포넌트, 본문 스타일
+  main.tsx             폰트는 @fontsource로 직접 호스팅해요 (Google Fonts 요청 없음)
 ```

@@ -1,20 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import type { PostIndexEntry } from '../content-types'
+import type { PostSummary } from '../content-types'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
-import { postIndexQuery } from '../lib/queries'
+import { postIndexQuery, searchIndexQuery } from '../lib/queries'
 import { CloseIcon, SearchIcon } from './Icons'
 import { setSearchOpen } from './search-store'
 import { TagList } from './Tag'
 
 const normalize = (s: string) => s.toLowerCase().normalize('NFC')
 
-function score(post: PostIndexEntry, terms: string[]): number {
+/** body는 검색용 본문이에요. 아직 받는 중이면 빈 문자열이라 제목·태그·설명으로만 찾아요. */
+function score(post: PostSummary, body: string, terms: string[]): number {
   const title = normalize(post.title)
   const desc = normalize(post.description)
   const tags = post.tags.map((t) => normalize(t.name)).join(' ')
-  const body = normalize(post.searchText)
   let total = 0
   for (const term of terms) {
     const s =
@@ -34,6 +34,8 @@ function highlight(text: string, terms: string[]): ReactNode {
 
 export function SearchDialog() {
   const { data } = useQuery(postIndexQuery)
+  // 본문(search.json)은 검색창을 처음 열 때 받아요. 받는 동안에는 제목·태그·설명으로만 찾아요.
+  const { data: bodies, isPending: bodiesPending, isError: bodiesError } = useQuery(searchIndexQuery)
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
@@ -48,7 +50,7 @@ export function SearchDialog() {
     terms.length === 0
       ? posts.slice(0, 5)
       : posts
-          .map((p) => ({ p, s: score(p, terms) }))
+          .map((p) => ({ p, s: score(p, bodies?.get(p.slug) ?? '', terms) }))
           .filter((r) => r.s > 0)
           .sort((a, b) => b.s - a.s)
           .map((r) => r.p)
@@ -120,7 +122,11 @@ export function SearchDialog() {
         <div className="search-dialog__body" ref={listRef}>
           {results.length > 0 ? (
             <>
-              <p className="search-dialog__hint">{terms.length === 0 ? '최근 글' : `검색 결과 ${results.length}개`}</p>
+              <p className="search-dialog__hint">
+                {terms.length === 0
+                  ? '최근 글'
+                  : `검색 결과 ${results.length}개${bodiesPending ? ' · 본문 불러오는 중' : bodiesError ? ' · 본문 제외' : ''}`}
+              </p>
               <div id="search-results" role="listbox" aria-label="검색 결과" aria-busy={isPending}>
                 {results.map((post, i) => (
                   <Link
@@ -149,10 +155,17 @@ export function SearchDialog() {
                 <strong>{data ? '아직 발행된 글이 없어요' : '글 목록을 불러오지 못했어요'}</strong>
                 {data ? '첫 글이 올라오면 여기서 찾을 수 있어요.' : '잠시 후 다시 열어 보세요.'}
               </div>
+            ) : bodiesPending ? (
+              <div className="search-dialog__empty">
+                <strong>본문에서 찾는 중이에요</strong>
+                잠시만 기다려 주세요.
+              </div>
             ) : (
               <div className="search-dialog__empty">
                 <strong>‘{debouncedQuery}’에 맞는 글이 없어요</strong>
-                다른 단어로 검색하거나 태그 이름으로 찾아보세요.
+                {bodiesError
+                  ? '본문을 불러오지 못해서 제목·태그·설명에서만 찾았어요.'
+                  : '다른 단어로 검색하거나 태그 이름으로 찾아보세요.'}
               </div>
             ))
           )}

@@ -27,9 +27,10 @@ export interface PostSummary {
   tags: Tag[]
 }
 
-export interface PostIndexEntry extends PostSummary {
-  /** 검색용 본문 텍스트 (앞부분만) */
-  searchText: string
+/** 검색용 본문 텍스트(앞부분만). 검색창을 열 때만 받아요. (data/search.json) */
+export interface SearchEntry {
+  slug: string
+  text: string
 }
 
 export interface SiteInfo {
@@ -40,12 +41,16 @@ export interface SiteInfo {
 export interface PostIndex {
   generatedAt: string
   site: SiteInfo
-  posts: PostIndexEntry[]
+  posts: PostSummary[]
   tags: TagCount[]
 }
 
 export interface PostDetail extends PostSummary {
   html: string
+  /** 처음 올린 뒤에 다시 고친 글이면 글 위에 수정일을 보여줘요. */
+  edited: boolean
+  /** 본문에 수식이 있으면 KaTeX 스타일을 불러와요. */
+  hasMath: boolean
   prev: PostLink | null
   next: PostLink | null
 }

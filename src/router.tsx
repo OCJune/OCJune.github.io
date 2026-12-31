@@ -3,13 +3,15 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   notFound,
 } from '@tanstack/react-router'
 import { RootLayout } from './components/RootLayout'
+import { loadKatexStyles } from './lib/katex'
 import { postIndexQuery, postQuery } from './lib/queries'
 import { HomePage, HomeSkeleton } from './pages/HomePage'
 import { ErrorPage, NotFoundPage } from './pages/NotFoundPage'
-import { PostPage, PostSkeleton } from './pages/PostPage'
+import { PostSkeleton } from './pages/PostSkeleton'
 
 const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: RootLayout,
@@ -45,13 +47,14 @@ const postRoute = createRoute({
   loader: async ({ context, params }) => {
     const index = await context.queryClient.ensureQueryData(postIndexQuery)
     if (!index.posts.some((p) => p.slug === params.slug)) throw notFound()
-    await context.queryClient.ensureQueryData(postQuery(params.slug))
+    const post = await context.queryClient.ensureQueryData(postQuery(params.slug))
+    // 수식이 있는 글만 KaTeX 스타일을 받아요. 화면에 그리기 전에 받아 둬서 수식이 깨져 보이지 않아요.
+    // 스타일을 못 받아도 글은 읽을 수 있게 넘어가요.
+    // 배포 직후 브라우저에 남은 예전 JSON에는 hasMath가 없어서, false로 적힌 글만 건너뛰어요.
+    if (post.hasMath !== false) await loadKatexStyles().catch(() => undefined)
   },
   pendingComponent: PostSkeleton,
-  component: function PostRoute() {
-    const { slug } = postRoute.useParams()
-    return <PostPage slug={slug} />
-  },
+  component: lazyRouteComponent(() => import('./pages/PostPage'), 'PostRoute'),
 })
 
 const routeTree = rootRoute.addChildren([indexRoute, postRoute])

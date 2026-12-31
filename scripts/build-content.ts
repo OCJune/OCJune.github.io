@@ -7,7 +7,7 @@
 import { existsSync } from 'node:fs'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import type { PostDetail, PostIndex, PostIndexEntry, TagCount } from '../src/content-types.ts'
+import type { PostDetail, PostIndex, PostSummary, SearchEntry, TagCount } from '../src/content-types.ts'
 import { ASSETS_DIR, CONTENT_DIR, loadPosts, loadSiteConfig, type SourcePost } from './lib/content.ts'
 import { MEDIA_DIR, storeImage } from './lib/images.ts'
 import { renderMarkdown } from './lib/render.ts'
@@ -18,8 +18,10 @@ const SEARCH_TEXT_LIMIT = 4000
 const includeDrafts = process.argv.includes('--drafts')
 
 interface Built {
-  entry: PostIndexEntry
+  entry: PostSummary
+  edited: boolean
   html: string
+  text: string
 }
 
 /** 글에 적은 이미지 경로를 실제 파일로 찾아요. 상대 경로는 md 파일 기준, /로 시작하면 content/ 기준이에요. */
@@ -46,11 +48,11 @@ async function build(post: SourcePost): Promise<Built> {
       return file ? storeImage(file, { assetsDir: ASSETS_DIR, slug: post.slug }) : { src }
     },
   })
-  const { file: _f, path: _p, body: _b, draft: _d, ...summary } = post
-  return { entry: { ...summary, searchText: text.slice(0, SEARCH_TEXT_LIMIT) }, html }
+  const { file: _f, path: _p, body: _b, draft: _d, edited, ...summary } = post
+  return { entry: summary, edited, html, text }
 }
 
-function countTags(entries: PostIndexEntry[]): TagCount[] {
+function countTags(entries: PostSummary[]): TagCount[] {
   const map = new Map<string, TagCount>()
   for (const e of entries) {
     for (const t of e.tags) {
@@ -93,16 +95,19 @@ async function main() {
     tags: countTags(built.map((b) => b.entry)),
   }
   await writeFile(path.join(OUT, 'index.json'), JSON.stringify(index))
+  const search: SearchEntry[] = built.map((b) => ({ slug: b.entry.slug, text: b.text.slice(0, SEARCH_TEXT_LIMIT) }))
+  await writeFile(path.join(OUT, 'search.json'), JSON.stringify(search))
 
   // 목록은 최신순이라 "이전 글"은 더 오래된 글(다음 인덱스), "다음 글"은 더 최근 글이에요.
   await Promise.all(
-    built.map(({ entry, html }, i) => {
+    built.map(({ entry, edited, html }, i) => {
       const older = built[i + 1]?.entry
       const newer = built[i - 1]?.entry
-      const { searchText: _s, ...summary } = entry
       const detail: PostDetail = {
-        ...summary,
+        ...entry,
         html,
+        edited,
+        hasMath: html.includes('class="katex'),
         prev: older ? { slug: older.slug, title: older.title } : null,
         next: newer ? { slug: newer.slug, title: newer.title } : null,
       }

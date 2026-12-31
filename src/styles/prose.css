@@ -254,6 +254,8 @@
 
 .callout__icon {
   flex: none;
+  /* ⚠ 같은 기호가 본문 폰트의 큰 extra 조각(1.5MB)을 받지 않도록 이모지 폰트를 먼저 써요. */
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
   font-size: 18px;
   line-height: 1.6;
 }
@@ -332,10 +334,13 @@
   margin: 32px 0 0;
 }
 
+/* 원래 크기보다 키우지 않아요. 본문보다 작은 이미지는 가운데에 원래 크기로 보여요.
+   img의 width·height 속성이 원래 크기라서 이미지를 받기 전에도 자리를 잡아 둬요. (width: auto를 쓰면 안 돼요) */
 .figure img {
   display: block;
-  width: 100%;
+  max-width: 100%;
   height: auto;
+  margin-inline: auto;
   border-radius: var(--radius-md);
   background: var(--bg-subtle);
   cursor: zoom-in;

@@ -4,7 +4,8 @@
  * - dist/404.html: GitHub Pages에서 알 수 없는 주소도 앱이 열리도록 하는 대체 페이지
  * - dist/og/*.png, dist/rss.xml, dist/sitemap.xml, dist/robots.txt
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { PostDetail, PostIndex } from '../src/content-types.ts'
 import { renderDefaultOg, renderPostOg } from './lib/og.ts'
@@ -20,6 +21,16 @@ const template = await readFile(path.join(DIST, 'index.html'), 'utf8')
 // content/site.yml의 소개 문구예요.
 const SITE_DESC = index.site.description
 
+// 수식이 있는 글의 미리 그린 HTML에 넣을 KaTeX 스타일 주소예요. (화면에서는 글을 열 때 따로 불러와요)
+// manifest는 vite build가 만들고 여기서 지워요. postbuild만 다시 돌리면 없어서, 그때는 링크 없이 만들어요.
+const manifestPath = path.join(DIST, '.vite/manifest.json')
+const manifest = existsSync(manifestPath)
+  ? (JSON.parse(await readFile(manifestPath, 'utf8')) as Record<string, { file: string }>)
+  : {}
+const katexCss = Object.entries(manifest).find(([key]) => key.endsWith('katex.min.css'))?.[1].file
+if (!katexCss) console.warn('postbuild: KaTeX 스타일 주소를 찾지 못해서, 미리 그린 수식 글 HTML에는 스타일 링크를 넣지 않아요.')
+await rm(path.join(DIST, '.vite'), { recursive: true, force: true })
+
 interface PageMeta {
   title: string
   description: string
@@ -31,7 +42,7 @@ interface PageMeta {
   tags?: string[]
 }
 
-function withMeta(html: string, meta: PageMeta, bodyHtml = '') {
+function withMeta(html: string, meta: PageMeta, bodyHtml = '', headExtra = '') {
   const title = meta.path === '/' ? SITE_NAME : `${meta.title} | ${SITE_NAME}`
   const tags = [
     `<meta property="og:type" content="${meta.type}" />`,
@@ -51,11 +62,12 @@ function withMeta(html: string, meta: PageMeta, bodyHtml = '') {
   ]
     .filter(Boolean)
     .join('\n    ')
+  // 바꿔 넣는 값은 함수로 넘겨요. 글에 $&, $' 같은 코드가 있으면 문자열 치환이 그 자리를 다른 내용으로 바꿔 버려요.
   return html
-    .replace(/<title>.*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
-    .replace(/<meta name="description" content=".*?" \/>/, `<meta name="description" content="${escapeHtml(meta.description)}" />`)
-    .replace(/<!--meta:start-->[\s\S]*?<!--meta:end-->/, `<!--meta:start-->\n    ${tags}\n    <!--meta:end-->`)
-    .replace(/<div id="root">[\s\S]*?<\/div><!--root:end-->|<div id="root"><\/div>/, `<div id="root">${bodyHtml}</div><!--root:end-->`)
+    .replace(/<title>.*?<\/title>/, () => `<title>${escapeHtml(title)}</title>`)
+    .replace(/<meta name="description" content="[\s\S]*?" \/>/, () => `<meta name="description" content="${escapeHtml(meta.description)}" />`)
+    .replace(/<!--meta:start-->[\s\S]*?<!--meta:end-->/, () => `<!--meta:start-->\n    ${tags}${headExtra ? `\n    ${headExtra}` : ''}\n    <!--meta:end-->`)
+    .replace(/<div id="root">[\s\S]*?<\/div><!--root:end-->|<div id="root"><\/div>/, () => `<div id="root">${bodyHtml}</div><!--root:end-->`)
 }
 
 /** JS가 실행되기 전(또는 검색 로봇)에도 읽을 수 있는 최소한의 본문이에요. 앱이 뜨면 교체돼요. */
@@ -104,6 +116,7 @@ for (const summary of index.posts) {
         tags: post.tags.map((t) => t.name),
       },
       staticArticle(post),
+      post.hasMath && katexCss ? `<link rel="stylesheet" href="/${katexCss}" />` : '',
     ),
   )
 }

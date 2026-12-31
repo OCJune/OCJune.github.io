@@ -1,11 +1,11 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ArrowLeftIcon, ArrowRightIcon } from '../components/Icons'
 import { PostBody } from '../components/PostBody'
 import { TagList } from '../components/Tag'
 import { useThrottledScroll } from '../hooks/useThrottledScroll'
-import { formatDate, setDocumentTitle } from '../lib/format'
+import { formatDate, setDocumentTitle, toKstDate } from '../lib/format'
 import { postQuery } from '../lib/queries'
 
 function ReadingProgress({ target }: { target: RefObject<HTMLElement | null> }) {
@@ -20,6 +20,14 @@ function ReadingProgress({ target }: { target: RefObject<HTMLElement | null> }) 
     setProgress(total > 0 ? read / total : 1)
   }, 50)
   return <div className="reading-progress" style={{ transform: `scaleX(${progress})` }} aria-hidden="true" />
+}
+
+const postRouteApi = getRouteApi('/posts/$slug')
+
+/** 글 페이지는 처음 열 때 따로 불러와요. (router.tsx의 lazyRouteComponent) */
+export function PostRoute() {
+  const { slug } = postRouteApi.useParams()
+  return <PostPage slug={slug} />
 }
 
 export function PostPage({ slug }: { slug: string }) {
@@ -40,6 +48,12 @@ export function PostPage({ slug }: { slug: string }) {
           {post.description && <p className="post-header__desc">{post.description}</p>}
           <p className="post-header__meta">
             <time dateTime={post.date}>{formatDate(post.date)}</time>
+            {post.edited && (
+              <>
+                <span aria-hidden="true"> · </span>
+                수정 <time dateTime={post.updated}>{formatDate(toKstDate(post.updated))}</time>
+              </>
+            )}
           </p>
         </header>
 
@@ -67,23 +81,5 @@ export function PostPage({ slug }: { slug: string }) {
         )}
       </article>
     </>
-  )
-}
-
-export function PostSkeleton() {
-  return (
-    <div className="container" aria-busy="true" aria-label="글을 불러오는 중">
-      <div className="post-header">
-        <div className="skeleton" style={{ width: 120, height: 22 }} />
-        <div className="skeleton" style={{ marginTop: 20, width: '80%', height: 44 }} />
-        <div className="skeleton" style={{ marginTop: 12, width: '55%', height: 44 }} />
-        <div className="skeleton" style={{ marginTop: 24, width: '90%', height: 20 }} />
-      </div>
-      <div style={{ marginTop: 48, display: 'grid', gap: 12 }}>
-        {[100, 96, 88, 100, 70].map((w, i) => (
-          <div key={i} className="skeleton" style={{ width: `${w}%`, height: 18 }} />
-        ))}
-      </div>
-    </div>
   )
 }
